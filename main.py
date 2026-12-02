@@ -70,6 +70,11 @@ def signin():
 
     return render_template('signin.html', error=error)
 
+@app.route('/signout')
+def signout():
+    session.pop('username', None)
+    return render_template('signout.html')
+
 @app.route('/artists')
 def artists():
     return render_template('artists.html')
