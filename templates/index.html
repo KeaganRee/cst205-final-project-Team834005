@@ -7,13 +7,24 @@
 </head>
 <body>
     <h1>Home</h1>
-    <p>Signed in as: {{ session.get('username', 'Guest') }}</p>
 
-    <a href="{{ url_for('signin') }}" class="card-link">Sign in</a>
+    {% if session.get('username') %}
+        <p>Signed in as: {{ session['username'] }}</p>
+
+        <a href="{{ url_for('signout') }}">
+            Sign out
+        </a>
+    {% else %}
+        <p>Signed in as: Guest</p>
+
+        <a href="{{ url_for('signin') }}">
+            Sign in
+        </a>
+    {% endif %}
+
     <a href="{{ url_for('artists') }}" class="card-link">Artists</a>
     <a href="{{ url_for('search') }}" class="card-link">Search</a>
     <a href="{{ url_for('recommendation') }}" class="card-link">Recommendation</a>
     <a href="{{ url_for('playlist') }}" class="card-link">Playlist</a>
-    <a href="{{ url_for('signout') }}" class="card-link">Sign out</a>
 </body>
 </html>
