@@ -3,10 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>Search</title>
+
+    {{ bootstrap.load_css() }}
 </head>
 <body>
-    <h1>Search</h1>
-    <a href="{{ url_for('index') }}" class="card-link">Home</a>
+    <div class="container mt-4">
+        <h1>Search</h1>
+
+        <form method="GET" action="{{ url_for('search') }}">
+            <div class="input-group">
+                <input
+                    type="text"
+                    name="query"
+                    class="form-control"
+                    placeholder="Enter an artist's name or song title here"
+                    required>
+
+                <button type="submit" class="btn btn-primary">
+                    Search
+                </button>
+            </div>
+        </form>
+
+        <a href="{{ url_for('index') }}">Home</a>
+    </div>
 </body>
 </html>
