@@ -26,6 +26,12 @@
             <p>Year: {{ song.year }}</p>
         </div>
             {% endfor %}
+
+            <form method="POST" action="{{ url_for('shuffle_artist') }}">
+                <button type="submit">Shuffle Songs</button>
+            </form>
+        {% else %}
+            <p>No songs found for this artist.</p>
         {% endif %}
     {% endif %}
 

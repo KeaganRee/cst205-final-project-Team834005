@@ -98,10 +98,24 @@ def artists():
     artist_name = None
     if request.method == 'POST':
         artist_name = request.form.get('artist', '').strip()
+        session['artist_name'] = artist_name
 
     songs = random.sample(sample_songs, 5)
 
     return render_template('artists.html', artist_name=artist_name, songs=songs)
+
+
+
+@app.route('/artists/shuffle', methods=['POST'])
+def shuffle_artist():
+    artist_name = session.get('artist_name')
+    songs = random.sample(sample_songs, 5)
+
+    return render_template(
+        'artists.html',
+        artist_name=artist_name,
+        songs=songs
+    )
 
 @app.route('/search')
 def search():
