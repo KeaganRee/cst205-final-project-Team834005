@@ -7,6 +7,24 @@ from wtforms.validators import DataRequired
 from datetime import datetime
 import pickle
 from pathlib import Path
+import random
+
+
+
+sample_songs = [
+    {"title": "Shape of You", "album": "÷ (Divide)", "genre": "Pop", "year": 2017},
+    {"title": "Blinding Lights", "album": "After Hours", "genre": "Synth-pop", "year": 2020},
+    {"title": "Rolling in the Deep", "album": "25", "genre": "Pop", "year": 2011},
+    {"title": "Uptown Funk", "album": "Random Access Memories", "genre": "Funk", "year": 2013},
+    {"title": "Bad Guy", "album": "When We All Fall Asleep, Where Do We Go?", "genre": "Electropop", "year": 2019},
+    {"title": "God's Plan", "album": "Scorpion", "genre": "Drill", "year": 2018},
+    {"title": "Single Ladies (Put a Ring on It)", "album": "I Am... Sasha Fierce", "genre": "Pop", "year": 2008},
+    {"title": "Shake It Off", "album": "1989", "genre": "Pop", "year": 2014},
+    {"title": "HUMBLE.", "album": "DAMN.", "genre": "Hip Hop", "year": 2017},
+    {"title": "7 rings", "album": "Thank U, Next", "genre": "Pop", "year": 2018}
+]
+
+
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'csumb-otter'
@@ -75,9 +93,15 @@ def signout():
     session.pop('username', None)
     return render_template('signout.html')
 
-@app.route('/artists')
+@app.route('/artists', methods=['GET', 'POST'])
 def artists():
-    return render_template('artists.html')
+    artist_name = None
+    if request.method == 'POST':
+        artist_name = request.form.get('artist', '').strip()
+
+    songs = random.sample(sample_songs, 5)
+
+    return render_template('artists.html', artist_name=artist_name, songs=songs)
 
 @app.route('/search')
 def search():
@@ -90,3 +114,7 @@ def recommendation():
 @app.route('/playlist')
 def playlist():
     return render_template('playlist.html')
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

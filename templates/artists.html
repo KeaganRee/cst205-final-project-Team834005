@@ -8,6 +8,26 @@
 <body>
     <h1>Artists</h1>
     <p>Signed in as: {{ session.get('username', 'Guest') }}</p>
+    <form method="POST" action="{{ url_for('artists') }}">
+        <label for="artist">Search for an artist:</label>
+        <input type="text" id="artist" name="artist">
+        <button type="submit">Search</button>
+    </form>
+
+    {% if artist_name %}
+        <h2>{{ artist_name }}</h2>
+        <p>A Sample of the Artist</p>
+        {% if songs %}
+    {% for song in songs %}
+        <div>
+            <h3>{{ song.title }}</h3>
+            <p>Album: {{ song.album }}</p>
+            <p>Genre: {{ song.genre }}</p>
+            <p>Year: {{ song.year }}</p>
+        </div>
+            {% endfor %}
+        {% endif %}
+    {% endif %}
 
     <a href="{{ url_for('index') }}" class="card-link">Home</a>
 </body>
