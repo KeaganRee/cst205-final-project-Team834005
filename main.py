@@ -1,5 +1,8 @@
 #main python file
 import json
+from urllib import response
+
+from matplotlib.pylab import rint
 
 
 from flask import Flask, render_template, redirect, url_for, request, session
@@ -62,24 +65,44 @@ def search_artist(artist_name):
     }
 
     params = {
-        "query": f"artist:{artist_name}",
+        "query": f'artist:"{artist_name}"',
         "fmt": "json",
         "limit": 1
     }
 
-    response = requests.get(url, headers=headers, params=params)
+    response = requests.get(
+        url,
+        headers=headers,
+        params=params,
+        timeout=10
+    )
+
+    print("Artist status:", response.status_code)
+
+    if response.status_code == 503:
+        time.sleep(2)
+
+        response = requests.get(
+            url,
+            headers=headers,
+            params=params,
+            timeout=10
+        )
+
+        print("Artist retry status:", response.status_code)
+
+    if response.status_code != 200:
+        return None
 
     data = response.json()
 
-    print("Artist status:", response.status_code)
-   
+    print("Searching for:", artist_name)
+    print("Artists found:", len(data.get("artists", [])))
 
-
-    if "artists" in data and data["artists"]:
+    if data.get("artists"):
         return data["artists"][0]
 
     return None
-
 
 def get_artist_songs(artist_id):
     url = "https://musicbrainz.org/ws/2/recording/"
@@ -94,14 +117,16 @@ def get_artist_songs(artist_id):
         "limit": 25
     }
 
-    response = requests.get(url, headers=headers, params=params)
+    response = requests.get(url, headers=headers, params=params, timeout=10)
+    print("Songs status:", response.status_code)
+
+    if response.status_code != 200:
+        return []
 
     data = response.json()
 
-    print("Songs status:", response.status_code)
-    if "recordings" not in data:
-        return []
-    return data ["recordings"]
+    
+    return data.get("recordings", [])
 
 
 
@@ -165,11 +190,43 @@ def artists():
             print("Found artist:", artist["name"])
             print("Artist ID:", artist["id"])
 
-            time.sleep(1)  # Wait for a second before fetching songs
+            time.sleep(1.1)  # Wait for a second before fetching songs
             musicbrainz_songs = get_artist_songs(artist["id"])
 
         if musicbrainz_songs:
-                print("Songs received:", len(musicbrainz_songs))
+            converted_songs = []
+
+            for song in musicbrainz_songs:
+                #Convert the song data to match the sample_songs format
+                title = song.get("title", "Unknown Title")
+
+                year = song.get("first-release-date", "Unknown")
+                if year != "Unknown":
+                    year = year[:4]
+
+                releases = song.get("releases", [])
+                if releases:
+                    album = releases[0].get("title", "Unknown Album")
+                else:
+                    album = "Unknown Album"
+
+                tags = song.get("tags", [])
+                if tags:
+                    genre = tags[0].get("name", "Unknown")
+                else:
+                    genre = "Unknown"
+
+                converted_songs.append({
+                    "title": title,
+                    "album": album,
+                    "genre": genre,
+                    "year": year
+                })
+
+            if len(converted_songs) >= 5:
+                songs = random.sample(converted_songs, 5)
+            else:
+                songs = converted_songs
         else:
             print("MusicBrainz unavailable, using sample songs.")
             songs = random.sample(sample_songs, 5)
