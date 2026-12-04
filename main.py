@@ -238,7 +238,48 @@ def artists():
 @app.route('/artists/shuffle', methods=['POST'])
 def shuffle_artist():
     artist_name = session.get('artist_name')
-    songs = random.sample(sample_songs, 5)
+    artist_id = session.get('artist_id')
+    songs = []
+
+    if artist_id:
+        musicbrainz_songs = get_artist_songs(artist_id)
+
+        if musicbrainz_songs:
+            converted_songs = []
+
+            for song in musicbrainz_songs:
+                title = song.get("title", "Unknown Title")
+
+                year = song.get("first-release-date", "Unknown")
+                if year != "Unknown":
+                    year = year[:4]
+
+                releases = song.get("releases", [])
+                if releases:
+                    album = releases[0].get("title", "Unknown Album")
+                else:
+                    album = "Unknown Album"
+
+                tags = song.get("tags", [])
+                if tags:
+                    genre = tags[0].get("name", "Unknown")
+                else:
+                    genre = "Unknown"
+
+                converted_songs.append({
+                    "title": title,
+                    "album": album,
+                    "genre": genre,
+                    "year": year
+                })
+
+            if len(converted_songs) >= 5:
+                songs = random.sample(converted_songs, 5)
+            else:
+                songs = converted_songs
+
+    if not songs:
+        songs = random.sample(sample_songs, 5)
 
     return render_template(
         'artists.html',
