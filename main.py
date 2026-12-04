@@ -1,4 +1,7 @@
 #main python file
+import json
+
+
 from flask import Flask, render_template, redirect, url_for, request, session
 from flask_bootstrap import Bootstrap5
 from flask_wtf import FlaskForm
@@ -8,6 +11,8 @@ from datetime import datetime
 import pickle
 from pathlib import Path
 import random
+import requests
+import time
 
 
 
@@ -47,6 +52,57 @@ def save_users():
         pickle.dump(users, file)
 
 users = load_users()
+
+
+def search_artist(artist_name):
+    url = "https://musicbrainz.org/ws/2/artist/"
+
+    headers = {
+        "User-Agent": "CST205MusicApp/1.0 (student-project)"
+    }
+
+    params = {
+        "query": f"artist:{artist_name}",
+        "fmt": "json",
+        "limit": 1
+    }
+
+    response = requests.get(url, headers=headers, params=params)
+
+    data = response.json()
+
+    print("Artist status:", response.status_code)
+   
+
+
+    if "artists" in data and data["artists"]:
+        return data["artists"][0]
+
+    return None
+
+
+def get_artist_songs(artist_id):
+    url = "https://musicbrainz.org/ws/2/recording/"
+
+    headers = {
+        "User-Agent": "CST205MusicApp/1.0 (student-project)"
+    }
+
+    params = {
+        "query": f"arid:{artist_id}",
+        "fmt": "json",
+        "limit": 25
+    }
+
+    response = requests.get(url, headers=headers, params=params)
+
+    data = response.json()
+
+    print("Songs status:", response.status_code)
+    if "recordings" not in data:
+        return []
+    return data ["recordings"]
+
 
 
 @app.route('/')
@@ -96,11 +152,27 @@ def signout():
 @app.route('/artists', methods=['GET', 'POST'])
 def artists():
     artist_name = None
+    songs = []
+    musicbrainz_songs = []
     if request.method == 'POST':
         artist_name = request.form.get('artist', '').strip()
         session['artist_name'] = artist_name
 
-    songs = random.sample(sample_songs, 5)
+        artist = search_artist(artist_name)
+
+        if artist:
+            session['artist_id'] = artist["id"]
+            print("Found artist:", artist["name"])
+            print("Artist ID:", artist["id"])
+
+            time.sleep(1)  # Wait for a second before fetching songs
+            musicbrainz_songs = get_artist_songs(artist["id"])
+
+        if musicbrainz_songs:
+                print("Songs received:", len(musicbrainz_songs))
+        else:
+            print("MusicBrainz unavailable, using sample songs.")
+            songs = random.sample(sample_songs, 5)
 
     return render_template('artists.html', artist_name=artist_name, songs=songs)
 
@@ -128,6 +200,9 @@ def recommendation():
 @app.route('/playlist')
 def playlist():
     return render_template('playlist.html')
+
+
+
 
 
 if __name__ == "__main__":
