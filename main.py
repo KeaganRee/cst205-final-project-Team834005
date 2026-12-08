@@ -8,6 +8,8 @@ from datetime import datetime
 import pickle
 from pathlib import Path
 
+from musicbrainz_api_for_search import search_music
+
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'csumb-otter'
 
@@ -81,7 +83,22 @@ def artists():
 
 @app.route('/search')
 def search():
-    return render_template('search.html')
+    query = request.args.get('query', '').strip()
+    results = []
+    error = None
+
+    if query:
+        try:
+            results = search_music(query)
+        except Exception:
+            error = "There was a problem reaching MusicBrainz API."
+
+    return render_template(
+        'search.html',
+        query=query,
+        results=results,
+        error=error
+    )
 
 @app.route('/recommendation')
 def recommendation():

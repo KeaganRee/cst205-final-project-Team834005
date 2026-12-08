@@ -3,20 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Search</title>
+    <title>Search Music</title>
 
     {{ bootstrap.load_css() }}
 </head>
 <body>
     <div class="container mt-4">
-        <h1>Search</h1>
+        <h1>Search Music</h1>
 
         <form method="GET" action="{{ url_for('search') }}">
-            <div class="input-group">
+            <div class="input-group mb-4">
                 <input
                     type="text"
                     name="query"
                     class="form-control"
+                    value="{{ query }}"
                     placeholder="Enter an artist's name or song title here"
                     required>
 
@@ -26,6 +27,30 @@
             </div>
         </form>
 
+        {% if error %}
+            <p class="text-danger">{{ error }}</p>
+        {% endif %}
+
+        {% if query %}
+            <h2>Results for: {{ query }}</h2>
+
+            {% if results %}
+                <div class="list-group mt-3">
+                    {% for result in results %}
+                        <div class="list-group-item">
+                            <h5>{{ result.title }}</h5>
+                            <p class="mb-0">
+                                Artist: {{ result.artist }}
+                            </p>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No results found.</p>
+            {% endif %}
+        {% endif %}
+
+        <br>
         <a href="{{ url_for('index') }}">Home</a>
     </div>
 </body>
