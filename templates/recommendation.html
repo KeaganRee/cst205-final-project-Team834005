@@ -9,6 +9,36 @@
     <h1>Recommendation</h1>
     <p>Signed in as: {{ session.get('username', 'Guest') }}</p>
 
+    <p>
+        Five artists were randomly selected for you.
+    </p>
+
+    <a href="{{ url_for('recommendation') }}">
+        Roll Again
+    </a>
+
+    {% for artist in recommendations %}
+        <section>
+            <h2>{{ loop.index }}. {{ artist.name }}</h2>
+
+            <ul>
+                {% for song in artist.songs %}
+                    <li>
+                        {{ song.title }}
+
+                        {% if song.preview_url %}
+                            <audio controls preload="none" src="{{ song.preview_url }}">
+                                Your browser does not support audio playback.
+                            </audio>
+                        {% else %}
+                            <span>No preview available</span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endfor %}
+
     <a href="{{ url_for('index') }}" class="card-link">Home</a>
 </body>
 </html>
