@@ -7,6 +7,10 @@ from wtforms.validators import DataRequired
 from datetime import datetime
 import pickle
 from pathlib import Path
+import random
+
+from scripts.catalog import ARTIST_CATALOG, ARTISTS
+from scripts.apple_music_api import get_songs_with_previews
 
 from musicbrainz_api_for_search import search_music
 
@@ -101,8 +105,25 @@ def search():
     )
 
 @app.route('/recommendation')
+@app.route('/recommendation')
 def recommendation():
-    return render_template('recommendation.html')
+    selected_artists = random.sample(ARTISTS, min(5, len(ARTISTS)))
+
+    recommendations = []
+
+    for artist_name in selected_artists:
+        songs = get_songs_with_previews(
+            artist_name,
+            ARTIST_CATALOG[artist_name]
+        )
+
+        recommendations.append({"name": artist_name,"songs": songs})
+
+    return render_template(
+        "recommendation.html",
+        recommendations=recommendations
+    )
+
 
 @app.route('/playlist')
 def playlist():
