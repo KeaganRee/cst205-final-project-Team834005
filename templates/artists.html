@@ -17,6 +17,9 @@
     {% if artist_name %}
         <h2>{{ artist_name }}</h2>
         <p>A Sample of the Artist</p>
+        {% if facts %}
+            <p>Artist Fact: {{ facts }}</p>
+        {% endif %}
         {% if songs %}
     {% for song in songs %}
         <div>

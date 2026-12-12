@@ -2,7 +2,7 @@
 import json
 from urllib import response
 
-from matplotlib.pylab import rint
+
 
 
 from flask import Flask, render_template, redirect, url_for, request, session
@@ -30,6 +30,14 @@ sample_songs = [
     {"title": "Shake It Off", "album": "1989", "genre": "Pop", "year": 2014},
     {"title": "HUMBLE.", "album": "DAMN.", "genre": "Hip Hop", "year": 2017},
     {"title": "7 rings", "album": "Thank U, Next", "genre": "Pop", "year": 2018}
+]
+
+random_facts = [
+    "One group member loves hiking.",
+    "One group member has a pet cat.",
+    "One group member enjoys photography.",
+    "One group member plays video games.",
+    "One group member likes cooking."
 ]
 
 
@@ -179,9 +187,13 @@ def artists():
     artist_name = None
     songs = []
     musicbrainz_songs = []
+    facts = None
     if request.method == 'POST':
         artist_name = request.form.get('artist', '').strip()
         session['artist_name'] = artist_name
+
+        facts = random.choice(random_facts)
+        session['artist_fact'] = facts
 
         artist = search_artist(artist_name)
 
@@ -231,7 +243,7 @@ def artists():
             print("MusicBrainz unavailable, using sample songs.")
             songs = random.sample(sample_songs, 5)
 
-    return render_template('artists.html', artist_name=artist_name, songs=songs)
+    return render_template('artists.html', artist_name=artist_name, songs=songs, facts=facts)
 
 
 
@@ -239,6 +251,8 @@ def artists():
 def shuffle_artist():
     artist_name = session.get('artist_name')
     artist_id = session.get('artist_id')
+    
+    facts = session.get('artist_fact')
     songs = []
 
     if artist_id in artist_song_cache:
@@ -252,7 +266,8 @@ def shuffle_artist():
     return render_template(
         'artists.html',
         artist_name=artist_name,
-        songs=songs
+        songs=songs,
+        facts=facts
     )
 
 @app.route('/search')
