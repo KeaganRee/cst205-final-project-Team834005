@@ -53,9 +53,12 @@ def get_songs_with_previews(artist_name, song_titles):
         apple_song = songs_by_title.get(normalize_title(title), {})
 
         results.append({
+            "id": apple_song.get("trackId") or f"{artist_name}:{title}",
             "title": title,
+            "artist": artist_name,
             "preview_url": apple_song.get("previewUrl"),
             "apple_link": apple_song.get("trackViewUrl"),
+            "artwork_url": apple_song.get("artworkUrl100"),
         })
 
     return results

@@ -24,7 +24,7 @@
             <ul>
                 {% for song in artist.songs %}
                     <li>
-                        {{ song.title }}
+                        <strong>{{ song.title }}</strong> by {{ song.artist or artist.name }}
 
                         {% if song.preview_url %}
                             <audio controls preload="none" src="{{ song.preview_url }}">
@@ -33,6 +33,19 @@
                         {% else %}
                             <span>No preview available</span>
                         {% endif %}
+
+                        <form action="{{ url_for('add_to_playlist') }}" method="POST">
+                            <input type="hidden" name="id" value="{{ song.id }}">
+                            <input type="hidden" name="title" value="{{ song.title }}">
+                            <input type="hidden" name="artist" value="{{ song.artist or artist.name }}">
+                            <input type="hidden" name="preview_url" value="{{ song.preview_url or '' }}">
+                            <select name="playlist_name" required>
+                                {% for name in playlists %}
+                                    <option value="{{ name }}">{{ name }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit">Add to Playlist</button>
+                        </form>
                     </li>
                 {% endfor %}
             </ul>
