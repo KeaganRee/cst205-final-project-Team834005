@@ -9,66 +9,101 @@
 </head>
 
 <body>
+    <!-- Page Display -->
     <header style="text-align: center; font-size: xx-large;">
         <h1>SONG SEARCH</h1>
     </header>
-
+    
+    <!-- Content of Page -->
     <main style="text-align: center;">
-
+        
+        <!-- Send the user's search inputs to the Flask route -->
         <form action="/songSearch" method="GET">
-
+            <!-- Song input -->
             <label for="song">Search For A Song:</label>
-
             <input type="text" id="song" name="song" placeholder="ENTER SONG NAME" value="{{ song }}">
-
+            
+            <!-- Genre selection -->
             <label for="genre">Genre:</label>
-
             <select id="genre" name="genre">
                 <option value="">All Genres</option>
-
+                
+                 <!-- Go through the list of genres -->
                 {% for genreOption in genres %}
                     <option value="{{ genreOption }}" {% if genre == genreOption %}selected{% endif %}>
                         {{ genreOption }}
                     </option>
                 {% endfor %}
             </select>
-
+            
+            <!-- Year input -->
             <label for="year">Year:</label>
-
             <input type="number" id="year" name="year" placeholder="YEAR" min="1900" max="{{ currentYear }}" value="{{ year }}">
-
+            
             <button type="submit">Search</button>
-
+            
             <a href="/songSearch">Clear Search</a>
-
         </form>
-
-        <hr>
-
+        
+        <br>
+        
         <h2>Search Results</h2>
-
-        {% if song or genre or year %}
-
-            {% if song %}
-                <p>Song: {{ song }}</p>
-            {% endif %}
-
-            {% if genre %}
-                <p>Genre: {{ genre }}</p>
-            {% endif %}
-
-            {% if year %}
-                <p>Year: {{ year }}</p>
-            {% endif %}
-
-            <p>Song results are not available yet.</p>
-
+        
+        <!-- Display an error message if something went wrong -->
+        {% if error %}
+            <p>{{ error }}</p>
+        {% elif results %}
+        
+        <h3>{{ results|length }} Songs Found</h3>
+        
+        <!-- A table to display song information -->
+        <table border="1" cellpadding="10" style="margin: auto; border-collapse: collapse;">
+            <tr>
+                <th>Album Cover</th>
+                <th>Song Name</th>
+                <th>Artist</th>
+                <th>Album</th>
+                <th>Genre</th>
+                <th>Year</th>
+                <th>Preview</th>
+            </tr>
+            
+            <!-- Go through every song returned -->
+            {% for track in results %}
+                <tr>
+                    <td>
+                        <img src="{{ track.artworkUrl100 }}" width="100" alt="Album Cover">
+                    </td>
+                    
+                    <td>{{ track.trackName }}</td>
+                    
+                    <td>{{ track.artistName }}</td>
+                    
+                    <td>{{ track.collectionName }}</td>
+                    
+                    <td>{{ track.primaryGenreName }}</td>
+                    
+                    <td>{{ track.get('releaseDate', '')[:4] }}</td>
+                    
+                    <td>
+                        <!-- Checking for available preview -->
+                        {% if track.previewUrl %}
+                        
+                        <audio controls preload="none" src="{{ track.previewUrl }}"></audio>
+                        
+                        {% else %}
+                            No Preview Available
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+        </table>
+        
+        {% elif song or genre or year %}
+            <p>No matching songs found.</p>
         {% else %}
-
-            <p>Search for a song by name, genre, or year.</p>
-
+            <p>Enter a song name, genre, or year.</p>
         {% endif %}
-
     </main>
 </body>
 
