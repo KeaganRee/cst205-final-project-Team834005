@@ -1,4 +1,10 @@
 #main python file
+import json
+from urllib import response
+
+
+
+
 from flask import Flask, render_template, redirect, url_for, request, session
 from flask_bootstrap import Bootstrap5
 from flask_wtf import FlaskForm
@@ -8,6 +14,34 @@ from datetime import datetime
 import pickle
 from pathlib import Path
 import requests
+import random
+import requests
+import time
+
+
+
+sample_songs = [
+    {"title": "Shape of You", "album": "÷ (Divide)", "genre": "Pop", "year": 2017},
+    {"title": "Blinding Lights", "album": "After Hours", "genre": "Synth-pop", "year": 2020},
+    {"title": "Rolling in the Deep", "album": "25", "genre": "Pop", "year": 2011},
+    {"title": "Uptown Funk", "album": "Random Access Memories", "genre": "Funk", "year": 2013},
+    {"title": "Bad Guy", "album": "When We All Fall Asleep, Where Do We Go?", "genre": "Electropop", "year": 2019},
+    {"title": "God's Plan", "album": "Scorpion", "genre": "Drill", "year": 2018},
+    {"title": "Single Ladies (Put a Ring on It)", "album": "I Am... Sasha Fierce", "genre": "Pop", "year": 2008},
+    {"title": "Shake It Off", "album": "1989", "genre": "Pop", "year": 2014},
+    {"title": "HUMBLE.", "album": "DAMN.", "genre": "Hip Hop", "year": 2017},
+    {"title": "7 rings", "album": "Thank U, Next", "genre": "Pop", "year": 2018}
+]
+
+random_facts = [
+    "One group member loves hiking.",
+    "One group member has a pet cat.",
+    "One group member enjoys photography.",
+    "One group member plays video games.",
+    "One group member likes cooking."
+]
+
+
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'csumb-otter'
@@ -137,6 +171,79 @@ def save_users():
 users = load_users()
 
 
+def search_artist(artist_name):
+    url = "https://musicbrainz.org/ws/2/artist/"
+
+    headers = {
+        "User-Agent": "CST205MusicApp/1.0 (student-project)"
+    }
+
+    params = {
+        "query": f'artist:"{artist_name}"',
+        "fmt": "json",
+        "limit": 1
+    }
+
+    response = requests.get(
+        url,
+        headers=headers,
+        params=params,
+        timeout=10
+    )
+
+    print("Artist status:", response.status_code)
+
+    if response.status_code == 503:
+        time.sleep(2)
+
+        response = requests.get(
+            url,
+            headers=headers,
+            params=params,
+            timeout=10
+        )
+
+        print("Artist retry status:", response.status_code)
+
+    if response.status_code != 200:
+        return None
+
+    data = response.json()
+
+    print("Searching for:", artist_name)
+    print("Artists found:", len(data.get("artists", [])))
+
+    if data.get("artists"):
+        return data["artists"][0]
+
+    return None
+
+def get_artist_songs(artist_id):
+    url = "https://musicbrainz.org/ws/2/recording/"
+
+    headers = {
+        "User-Agent": "CST205MusicApp/1.0 (student-project)"
+    }
+
+    params = {
+        "query": f"arid:{artist_id}",
+        "fmt": "json",
+        "limit": 25
+    }
+
+    response = requests.get(url, headers=headers, params=params, timeout=10)
+    print("Songs status:", response.status_code)
+
+    if response.status_code != 200:
+        return []
+
+    data = response.json()
+
+    
+    return data.get("recordings", [])
+
+
+artist_song_cache = {}
 @app.route('/')
 def index():
     return render_template('index.html')
@@ -158,7 +265,8 @@ def signin():
                 error = "That username already exists."
             else:
                 users[username] = {
-                    "password": password
+                    "password": password,
+                    "playlists": {"Favorites": []}
                 }
 
                 save_users()
@@ -179,11 +287,96 @@ def signin():
 @app.route('/signout')
 def signout():
     session.pop('username', None)
+    session.pop('playlists', None)
     return render_template('signout.html')
 
-@app.route('/artists')
+@app.route('/artists', methods=['GET', 'POST'])
 def artists():
-    return render_template('artists.html')
+    artist_name = None
+    songs = []
+    musicbrainz_songs = []
+    facts = None
+    if request.method == 'POST':
+        artist_name = request.form.get('artist', '').strip()
+        session['artist_name'] = artist_name
+
+        facts = random.choice(random_facts)
+        session['artist_fact'] = facts
+
+        artist = search_artist(artist_name)
+
+        if artist:
+            session['artist_id'] = artist["id"]
+            print("Found artist:", artist["name"])
+            print("Artist ID:", artist["id"])
+
+            time.sleep(1.1)  # Wait for a second before fetching songs
+            musicbrainz_songs = get_artist_songs(artist["id"])
+
+        if musicbrainz_songs:
+            converted_songs = []
+
+            for song in musicbrainz_songs:
+                #Convert the song data to match the sample_songs format
+                title = song.get("title", "Unknown Title")
+
+                year = song.get("first-release-date", "Unknown")
+                if year != "Unknown":
+                    year = year[:4]
+
+                releases = song.get("releases", [])
+                if releases:
+                    album = releases[0].get("title", "Unknown Album")
+                else:
+                    album = "Unknown Album"
+
+                tags = song.get("tags", [])
+                if tags:
+                    genre = tags[0].get("name", "Unknown")
+                else:
+                    genre = "Unknown"
+
+                converted_songs.append({
+                    "title": title,
+                    "album": album,
+                    "genre": genre,
+                    "year": year
+                })
+            artist_song_cache[artist["id"]] = converted_songs
+            if len(converted_songs) >= 5:
+                songs = random.sample(converted_songs, 5)
+            else:
+                songs = converted_songs
+        else:
+            print("MusicBrainz unavailable, using sample songs.")
+            songs = random.sample(sample_songs, 5)
+
+    return render_template('artists.html', artist_name=artist_name, songs=songs, facts=facts)
+
+
+
+@app.route('/artists/shuffle', methods=['POST'])
+def shuffle_artist():
+    artist_name = session.get('artist_name')
+    artist_id = session.get('artist_id')
+    
+    facts = session.get('artist_fact')
+    songs = []
+
+    if artist_id in artist_song_cache:
+        song_pool = artist_song_cache[artist_id]
+
+        if len(song_pool) >= 5:
+            songs = random.sample(song_pool, 5)
+        else:
+            songs = song_pool
+            
+    return render_template(
+        'artists.html',
+        artist_name=artist_name,
+        songs=songs,
+        facts=facts
+    )
 
 @app.route('/search')
 def search():
@@ -191,8 +384,162 @@ def search():
 
 @app.route('/recommendation')
 def recommendation():
-    return render_template('recommendation.html')
+    selected_artists = random.sample(ARTISTS, min(5, len(ARTISTS)))
+
+    recommendations = []
+
+    for artist_name in selected_artists:
+        songs = get_songs_with_previews(
+            artist_name,
+            ARTIST_CATALOG[artist_name]
+        )
+
+        recommendations.append({"name": artist_name,"songs": songs})
+
+    return render_template(
+        "recommendation.html",
+        recommendations=recommendations,
+        playlists=get_playlists()
+    )
+
+
+def get_playlists():
+    username = session.get("username")
+    if username in users:
+        user = users[username]
+        if "playlists" not in user:
+            user["playlists"] = {"Favorites": session.get("playlist", [])}
+            save_users()
+        return user["playlists"]
+
+    playlists = session.get("playlists")
+    if playlists is None:
+        playlists = {"Favorites": session.get("playlist", [])}
+        session["playlists"] = playlists
+    return playlists
+
+
+def save_playlists(playlists):
+    username = session.get("username")
+    if username in users:
+        users[username]["playlists"] = playlists
+        save_users()
+    session["playlists"] = playlists
+
+
+def selected_playlist_name():
+    playlists = get_playlists()
+    requested = request.args.get("name") or request.form.get("playlist_name")
+    return requested if requested in playlists else next(iter(playlists), "Favorites")
 
 @app.route('/playlist')
 def playlist():
-    return render_template('playlist.html')
+    playlists = get_playlists()
+    selected_name = selected_playlist_name()
+    return render_template(
+        "playlist.html",
+        playlists=playlists,
+        selected_name=selected_name,
+        playlist=playlists.get(selected_name, [])
+    )
+
+
+@app.route("/playlist/create", methods=["POST"])
+def create_playlist():
+    name = request.form.get("name", "").strip()
+    if name:
+        playlists = get_playlists()
+        playlists.setdefault(name, [])
+        save_playlists(playlists)
+        return redirect(url_for("playlist", name=name))
+    return redirect(url_for("playlist"))
+
+
+@app.route("/playlist/delete", methods=["POST"])
+def delete_playlist():
+    name = request.form.get("playlist_name", "").strip()
+    playlists = get_playlists()
+
+    if name in playlists and name != "Favorites":
+        del playlists[name]
+
+    if not playlists:
+        playlists["Favorites"] = []
+
+    save_playlists(playlists)
+    return redirect(url_for("playlist"))
+
+
+@app.route("/api/playlist", methods=["POST"])
+def add_to_playlist():
+    track = request.get_json(silent=True) or request.form.to_dict()
+    playlist_name = track.get("playlist_name") or request.form.get("playlist_name")
+
+    if not track.get("id") or not playlist_name:
+        return redirect(url_for("playlist")) if request.form else (jsonify({"error": "Song and playlist are required"}), 400)
+
+    playlists = get_playlists()
+    if playlist_name not in playlists:
+        return redirect(url_for("playlist")) if request.form else (jsonify({"error": "Playlist not found"}), 404)
+
+    playlist = playlists[playlist_name]
+    if not any(str(song["id"]) == str(track["id"]) for song in playlist):
+        playlist.append({
+            "id": track["id"],
+            "title": track.get("title", "Unknown title"),
+            "artist": track.get("artist", "Unknown artist"),
+            "album": track.get("album", ""),
+            "artwork_url": track.get("artwork_url", ""),
+            "preview_url": track.get("preview_url", "")
+        })
+
+    save_playlists(playlists)
+
+    response = {
+        "message": "Song added",
+        "playlist": playlist,
+        "playlist_name": playlist_name
+    }
+    return redirect(url_for("playlist", name=playlist_name)) if request.form else jsonify(response)
+
+
+@app.route("/playlist/<track_id>/remove", methods=["POST"], endpoint="remove_from_playlist_form")
+@app.route("/api/playlist/<track_id>", methods=["DELETE"], endpoint="remove_from_playlist_api")
+def remove_from_playlist(track_id):
+    playlists = get_playlists()
+    playlist_name = selected_playlist_name()
+    playlist = playlists[playlist_name]
+    playlist = [
+        song for song in playlist
+        if str(song["id"]) != str(track_id)
+    ]
+
+    playlists[playlist_name] = playlist
+    save_playlists(playlists)
+
+    response = {
+        "message": "Song removed",
+        "playlist": playlist,
+        "playlist_name": playlist_name
+    }
+    return redirect(url_for("playlist", name=playlist_name)) if request.form else jsonify(response)
+
+
+@app.route("/playlist/clear", methods=["POST"], endpoint="clear_playlist_form")
+@app.route("/api/playlist", methods=["DELETE"], endpoint="clear_playlist_api")
+def clear_playlist():
+    playlists = get_playlists()
+    playlist_name = selected_playlist_name()
+    playlists[playlist_name] = []
+    save_playlists(playlists)
+
+    response = {
+        "message": "Playlist cleared",
+        "playlist": []
+    }
+    return redirect(url_for("playlist", name=playlist_name)) if request.form else jsonify(response)
+
+
+
+if __name__ == "__main__":
+    app.run(debug=True)

@@ -3,12 +3,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+    <title>My Playlists</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        .layout { display: grid; grid-template-columns: 220px 1fr; gap: 2rem; }
+        .playlist-link { display: block; padding: .6rem; margin: .25rem 0; }
+        .selected { background: #e8f0fe; font-weight: bold; }
+        .song { border-bottom: 1px solid #ddd; padding: 1rem 0; }
+        form { margin: .5rem 0; }
+        input, select, button { padding: .45rem; }
+        @media (max-width: 650px) { .layout { grid-template-columns: 1fr; } }
+    </style>
 </head>
 <body>
-    <h1>Playlist</h1>
     <p>Signed in as: {{ session.get('username', 'Guest') }}</p>
+    <a href="{{ url_for('index') }}">Home</a>
+    <h1>My Playlists</h1>
 
-    <a href="{{ url_for('index') }}" class="card-link">Home</a>
+    <form action="{{ url_for('create_playlist') }}" method="POST">
+        <input type="text" name="name" placeholder="New playlist name" required>
+        <button type="submit">Create Playlist</button>
+    </form>
+
+    <div class="layout">
+        <aside>
+            <h2>Playlists</h2>
+            {% for name in playlists %}
+                <div>
+                    <a class="playlist-link {% if name == selected_name %}selected{% endif %}"
+                       href="{{ url_for('playlist', name=name) }}">{{ name }}</a>
+                    {% if name != 'Favorites' %}
+                        <form action="{{ url_for('delete_playlist') }}" method="POST">
+                            <input type="hidden" name="playlist_name" value="{{ name }}">
+                            <button type="submit">Delete Playlist</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </aside>
+
+        <main>
+            <h2>{{ selected_name }}</h2>
+            {% if playlist %}
+                {% for song in playlist %}
+                    <div class="song">
+                        {% if song.artwork_url %}<img src="{{ song.artwork_url }}" alt="" width="70">{% endif %}
+                        <strong>{{ song.title }}</strong>
+                        <div>{{ song.artist }}</div>
+                        {% if song.preview_url %}<audio controls src="{{ song.preview_url }}"></audio>{% endif %}
+                        <form action="{{ url_for('remove_from_playlist_form', track_id=song.id) }}" method="POST">
+                            <input type="hidden" name="playlist_name" value="{{ selected_name }}">
+                            <button type="submit">Remove</button>
+                        </form>
+                    </div>
+                {% endfor %}
+                <form action="{{ url_for('clear_playlist_form') }}" method="POST">
+                    <input type="hidden" name="playlist_name" value="{{ selected_name }}">
+                    <button type="submit">Clear Playlist</button>
+                </form>
+            {% else %}
+                <p>This playlist is empty. Add a song from Recommendations.</p>
+            {% endif %}
+        </main>
+    </div>
 </body>
 </html>
