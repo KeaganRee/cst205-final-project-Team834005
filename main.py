@@ -1,3 +1,11 @@
+"""
+# Course: CST 205
+# Title: Music Playlist Manager
+# Abstract: This project allows users to create and manage playlists of their favorite songs by being able to search for songs and add them to their playlists.
+# Authors: Pedro Avalos, Florencio Mendez, Kyan Lee, Alan Alvarez, and Kalyn Reed
+# Date: 12/14/2026
+"""
+
 # main python file
 import json
 from urllib import response
