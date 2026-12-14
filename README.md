@@ -7,5 +7,8 @@ Course: CST205 - Multimedia Design & Programming
 
 GitHub Link: https://github.com/KeaganRee/cst205-final-project-Team834005
 
+Trello Link: https://trello.com/b/j3Oeo5yu/cst-205-music-application
+
 Installation: Download the ZIP file and extract it
-Instructions: 
+
+Instructions: Navigate to the directory via PowerShell and run it with 'python3 -m flask --app main run'
