@@ -155,7 +155,7 @@ def songSearch():
             error = None
 
     # Send the search results, filters, and error message to the HTML page
-    return render_template('song_search.html', song=song, genre=genre, year=year, genres=genres, currentYear=currentYear, results=results, error=error)
+    return render_template('song_search.html', song=song, genre=genre, year=year, genres=genres, currentYear=currentYear, results=results, error=error, playlists=get_playlists())
 
 USERS_FILE = Path(app.root_path) / "users.pkl"
 
