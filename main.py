@@ -1,4 +1,4 @@
-#main python file
+# main python file
 import json
 from urllib import response
 
@@ -247,10 +247,14 @@ def get_artist_songs(artist_id):
 
 
 artist_song_cache = {}
+
+# Home page
 @app.route('/')
 def index():
     return render_template('index.html')
 
+# Alan
+# Sign in and account creation page
 @app.route('/signin', methods=['GET', 'POST'])
 def signin():
     error = None
@@ -287,12 +291,17 @@ def signin():
 
     return render_template('signin.html', error=error)
 
+
+# Alan
+# Sign out page
 @app.route('/signout')
 def signout():
     session.pop('username', None)
     session.pop('playlists', None)
     return render_template('signout.html')
 
+# Kalyn
+# Artist page to search for artists
 @app.route('/artists', methods=['GET', 'POST'])
 def artists():
     artist_name = None
@@ -320,7 +329,7 @@ def artists():
             converted_songs = []
 
             for song in musicbrainz_songs:
-                #Convert the song data to match the sample_songs format
+                # Convert the song data to match the sample_songs format
                 title = song.get("title", "Unknown Title")
 
                 year = song.get("first-release-date", "Unknown")
@@ -357,7 +366,8 @@ def artists():
     return render_template('artists.html', artist_name=artist_name, songs=songs, facts=facts)
 
 
-
+# Kalyn
+# Shuffle artist songs
 @app.route('/artists/shuffle', methods=['POST'])
 def shuffle_artist():
     artist_name = session.get('artist_name')
@@ -381,10 +391,14 @@ def shuffle_artist():
         facts=facts
     )
 
+# Alan
+# This was the old search page that isn't used anymore
 @app.route('/search')
 def search():
     return render_template('search.html')
 
+# Kyan
+# Randomly display artist recommendations
 @app.route('/recommendation')
 def recommendation():
     selected_artists = random.sample(ARTISTS, min(5, len(ARTISTS)))
@@ -405,7 +419,8 @@ def recommendation():
         playlists=get_playlists()
     )
 
-
+# Pedro
+# Load the user's playlists from the session or database
 def get_playlists():
     username = session.get("username")
     if username in users:
@@ -421,7 +436,8 @@ def get_playlists():
         session["playlists"] = playlists
     return playlists
 
-
+# Pedro
+# Save the user's playlists to the session or database
 def save_playlists(playlists):
     username = session.get("username")
     if username in users:
@@ -430,11 +446,15 @@ def save_playlists(playlists):
     session["playlists"] = playlists
 
 
+# Pedro
+# Choose a playlist name from the request or default to "Favorites"
 def selected_playlist_name():
     playlists = get_playlists()
     requested = request.args.get("name") or request.form.get("playlist_name")
     return requested if requested in playlists else next(iter(playlists), "Favorites")
 
+# Pedro
+# Displays the user's playlists and saved songs
 @app.route('/playlist')
 def playlist():
     playlists = get_playlists()
@@ -446,7 +466,8 @@ def playlist():
         playlist=playlists.get(selected_name, [])
     )
 
-
+# Pedro
+# Create a new playlist
 @app.route("/playlist/create", methods=["POST"])
 def create_playlist():
     name = request.form.get("name", "").strip()
@@ -458,6 +479,8 @@ def create_playlist():
     return redirect(url_for("playlist"))
 
 
+# Pedro
+# Delete a playlist
 @app.route("/playlist/delete", methods=["POST"])
 def delete_playlist():
     name = request.form.get("playlist_name", "").strip()
@@ -473,6 +496,8 @@ def delete_playlist():
     return redirect(url_for("playlist"))
 
 
+# Pedro
+# Add a song to a playlist
 @app.route("/api/playlist", methods=["POST"])
 def add_to_playlist():
     track = request.get_json(silent=True) or request.form.to_dict()
@@ -505,7 +530,8 @@ def add_to_playlist():
     }
     return redirect(url_for("playlist", name=playlist_name)) if request.form else jsonify(response)
 
-
+# Pedro
+# Remove a song from a playlist
 @app.route("/playlist/<track_id>/remove", methods=["POST"], endpoint="remove_from_playlist_form")
 @app.route("/api/playlist/<track_id>", methods=["DELETE"], endpoint="remove_from_playlist_api")
 def remove_from_playlist(track_id):
@@ -528,6 +554,8 @@ def remove_from_playlist(track_id):
     return redirect(url_for("playlist", name=playlist_name)) if request.form else jsonify(response)
 
 
+# Pedro
+# Removes every song from a playlist
 @app.route("/playlist/clear", methods=["POST"], endpoint="clear_playlist_form")
 @app.route("/api/playlist", methods=["DELETE"], endpoint="clear_playlist_api")
 def clear_playlist():
