@@ -2,8 +2,11 @@
 import json
 from urllib import response
 
+# Load the artist catalog used by recommendations
+from scripts.catalog import ARTIST_CATALOG, ARTISTS
 
-
+# Load Apple Music preview information
+from scripts.apple_music_api import get_songs_with_previews
 
 from flask import Flask, render_template, redirect, url_for, request, session
 from flask_bootstrap import Bootstrap5
@@ -34,11 +37,11 @@ sample_songs = [
 ]
 
 random_facts = [
-    "One group member loves hiking.",
-    "One group member has a pet cat.",
-    "One group member enjoys photography.",
-    "One group member plays video games.",
-    "One group member likes cooking."
+    "This artist loves hiking.",
+    "This artist has a pet cat.",
+    "This artist enjoys photography.",
+    "This artist plays video games.",
+    "This artist likes cooking."
 ]
 
 
@@ -82,7 +85,7 @@ def songSearch():
             error = "Please enter a four-digit year."
         elif int(year) < 1900 or int(year) > currentYear:
             error = "Please enter a year between 1900 and " + str(currentYear)
-    
+
     selectedGenre = genre
 
     # Matching the genre with the names in iTunes
@@ -121,7 +124,7 @@ def songSearch():
                     trackId = track.get("trackId")
                     trackGenre = track.get("primaryGenreName", "")
                     trackYear = track.get("releaseDate", "")[:4]
-                    
+
                     matchesGenre = False
                     matchesYear = False
 
@@ -151,7 +154,7 @@ def songSearch():
         if len(results) > 0:
             error = None
 
-    # Send the search results, filters, and error message to the HTML page    
+    # Send the search results, filters, and error message to the HTML page
     return render_template('song_search.html', song=song, genre=genre, year=year, genres=genres, currentYear=currentYear, results=results, error=error)
 
 USERS_FILE = Path(app.root_path) / "users.pkl"
@@ -239,7 +242,7 @@ def get_artist_songs(artist_id):
 
     data = response.json()
 
-    
+
     return data.get("recordings", [])
 
 
@@ -359,7 +362,7 @@ def artists():
 def shuffle_artist():
     artist_name = session.get('artist_name')
     artist_id = session.get('artist_id')
-    
+
     facts = session.get('artist_fact')
     songs = []
 
@@ -370,7 +373,7 @@ def shuffle_artist():
             songs = random.sample(song_pool, 5)
         else:
             songs = song_pool
-            
+
     return render_template(
         'artists.html',
         artist_name=artist_name,
