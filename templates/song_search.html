@@ -13,21 +13,21 @@
     <header style="text-align: center; font-size: xx-large;">
         <h1>SONG SEARCH</h1>
     </header>
-    
+
     <!-- Content of Page -->
     <main style="text-align: center;">
-        
+
         <!-- Send the user's search inputs to the Flask route -->
         <form action="/songSearch" method="GET">
             <!-- Song input -->
             <label for="song">Search For A Song:</label>
             <input type="text" id="song" name="song" placeholder="ENTER SONG NAME" value="{{ song }}">
-            
+
             <!-- Genre selection -->
             <label for="genre">Genre:</label>
             <select id="genre" name="genre">
                 <option value="">All Genres</option>
-                
+
                  <!-- Go through the list of genres -->
                 {% for genreOption in genres %}
                     <option value="{{ genreOption }}" {% if genre == genreOption %}selected{% endif %}>
@@ -35,27 +35,32 @@
                     </option>
                 {% endfor %}
             </select>
-            
+
             <!-- Year input -->
             <label for="year">Year:</label>
             <input type="number" id="year" name="year" placeholder="YEAR" min="1900" max="{{ currentYear }}" value="{{ year }}">
-            
+
             <button type="submit">Search</button>
-            
+
             <a href="/songSearch">Clear Search</a>
         </form>
-        
+
+        <!-- Return to the home page -->
+        <p>
+            <a href="{{ url_for('index') }}">Home</a>
+        </p>
+
         <br>
-        
+
         <h2>Search Results</h2>
-        
+
         <!-- Display an error message if something went wrong -->
         {% if error %}
             <p>{{ error }}</p>
         {% elif results %}
-        
+
         <h3>{{ results|length }} Songs Found</h3>
-        
+
         <!-- A table to display song information -->
         <table border="1" cellpadding="10" style="margin: auto; border-collapse: collapse;">
             <tr>
@@ -67,38 +72,60 @@
                 <th>Year</th>
                 <th>Preview</th>
             </tr>
-            
+
             <!-- Go through every song returned -->
             {% for track in results %}
                 <tr>
                     <td>
                         <img src="{{ track.artworkUrl100 }}" width="100" alt="Album Cover">
                     </td>
-                    
+
                     <td>{{ track.trackName }}</td>
-                    
+
                     <td>{{ track.artistName }}</td>
-                    
+
                     <td>{{ track.collectionName }}</td>
-                    
+
                     <td>{{ track.primaryGenreName }}</td>
-                    
+
                     <td>{{ track.get('releaseDate', '')[:4] }}</td>
-                    
+
                     <td>
                         <!-- Checking for available preview -->
                         {% if track.previewUrl %}
-                        
+
                         <audio controls preload="none" src="{{ track.previewUrl }}"></audio>
-                        
+
                         {% else %}
                             No Preview Available
+                        {% endif %}
+
+                        <!-- Add the song to a playlist -->
+                        {% if playlists %}
+                            <form action="{{ url_for('add_to_playlist') }}" method="POST">
+                                <input type="hidden" name="id" value="{{ track.trackId }}">
+                                <input type="hidden" name="title" value="{{ track.trackName }}">
+                                <input type="hidden" name="artist" value="{{ track.artistName }}">
+                                <input type="hidden" name="album" value="{{ track.collectionName }}">
+                                <input type="hidden" name="artwork_url" value="{{ track.artworkUrl100 }}">
+                                <input type="hidden" name="preview_url" value="{{ track.previewUrl or '' }}">
+
+                                <select name="playlist_name" required>
+                                    {% for name in playlists %}
+                                        <option value="{{ name }}">{{ name }}</option>
+                                    {% endfor %}
+                                </select>
+
+                                <button type="submit">Add to Playlist</button>
+                            </form>
+                        {% else %}
+                            <p>No playlists here yet.</p>
                         {% endif %}
                     </td>
                 </tr>
             {% endfor %}
         </table>
-        
+
         {% elif song or genre or year %}
             <p>No matching songs found.</p>
         {% else %}
